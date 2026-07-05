@@ -27,6 +27,9 @@ export default function RootLayout({
               <a href="/quiz" className="text-gray-400 hover:text-white transition-colors">
                 Take the Quiz
               </a>
+              <a href="/types" className="text-gray-400 hover:text-white transition-colors">
+                16 Types
+              </a>
               <a href="/methodology" className="text-gray-400 hover:text-white transition-colors">
                 Methodology
               </a>
