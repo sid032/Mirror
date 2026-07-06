@@ -4,7 +4,9 @@ import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { quizQuestions } from "../../lib/quiz-data";
 import { computePersonalityCode, computeSpectrumScores } from "../../lib/recommendation-engine";
-import { saveQuizAnswers, savePersonalityCode, saveSpectrumScores } from "../../lib/store";
+import { saveQuizAnswers, savePersonalityCode, saveSpectrumScores, saveQuizSessionId } from "../../lib/store";
+import { saveQuizSession } from "../../lib/supabase/data";
+import { useAuth } from "../../lib/supabase/auth-context";
 import { QuizAnswer } from "../../lib/types";
 
 const SPECTRUM_LABELS: Record<string, { label: string; color: string }> = {
@@ -16,6 +18,7 @@ const SPECTRUM_LABELS: Record<string, { label: string; color: string }> = {
 
 export default function QuizPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswer[]>([]);
   const [selectedValue, setSelectedValue] = useState<number | null>(null);
@@ -50,12 +53,19 @@ export default function QuizPage() {
           const scores = computeSpectrumScores(updatedAnswers);
           savePersonalityCode(code);
           saveSpectrumScores(scores);
+
+          // Persist to Supabase if logged in
+          if (user) {
+            saveQuizSession(user.id, updatedAnswers, code, scores)
+              .then((sessionId) => saveQuizSessionId(sessionId))
+              .catch(() => { /* localStorage fallback already saved */ });
+          }
           router.push(`/results/${code}`);
         }
         setIsTransitioning(false);
       }, 400);
     },
-    [answers, currentQuestion, question.id, router]
+    [answers, currentQuestion, question.id, router, user]
   );
 
   const handleBack = () => {

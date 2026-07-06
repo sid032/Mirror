@@ -11,6 +11,7 @@ const STORAGE_KEYS = {
   PERSONALIZED_INPUTS: "mirror_personalized_inputs",
   RECOMMENDATION: "mirror_recommendation",
   IS_PAID: "mirror_is_paid",
+  QUIZ_SESSION_ID: "mirror_quiz_session_id",
 };
 
 function safeGet<T>(key: string): T | null {
@@ -78,6 +79,14 @@ export function setIsPaid(paid: boolean): void {
 
 export function getIsPaid(): boolean {
   return safeGet<boolean>(STORAGE_KEYS.IS_PAID) ?? false;
+}
+
+export function saveQuizSessionId(id: string): void {
+  safeSet(STORAGE_KEYS.QUIZ_SESSION_ID, id);
+}
+
+export function getQuizSessionId(): string | null {
+  return safeGet<string>(STORAGE_KEYS.QUIZ_SESSION_ID);
 }
 
 export function clearAllData(): void {
