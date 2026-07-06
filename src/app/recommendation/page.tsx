@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getRecommendation, getIsPaid, setIsPaid } from "../../lib/store";
+import { useAuth } from "../../lib/supabase/auth-context";
 import { PortfolioRecommendation, PortfolioAllocation } from "../../lib/types";
 
 const ALLOCATION_COLORS: Record<string, string> = {
@@ -79,6 +80,7 @@ function DonutChart({ allocation }: { allocation: PortfolioAllocation }) {
 
 export default function RecommendationPage() {
   const router = useRouter();
+  const { isPro } = useAuth();
   const [recommendation, setRecommendation] = useState<PortfolioRecommendation | null>(null);
   const [isPaid, setIsPaidState] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -90,8 +92,8 @@ export default function RecommendationPage() {
       return;
     }
     setRecommendation(rec);
-    setIsPaidState(getIsPaid());
-  }, [router]);
+    setIsPaidState(getIsPaid() || isPro);
+  }, [router, isPro]);
 
   const handleUnlockBacktest = () => {
     if (isPaid) {

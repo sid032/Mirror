@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getPersonalityCode, getQuizAnswers, savePersonalizedInputs, saveRecommendation } from "../../lib/store";
+import { getPersonalityCode, getQuizAnswers, getQuizSessionId, savePersonalizedInputs, saveRecommendation } from "../../lib/store";
 import { generateRecommendation } from "../../lib/recommendation-engine";
+import { savePersonalizedInputs as savePersonalizedInputsToDb, saveRecommendation as saveRecommendationToDb } from "../../lib/supabase/data";
+import { useAuth } from "../../lib/supabase/auth-context";
 import { PersonalizedInputs } from "../../lib/types";
 
 const US_STATES = [
@@ -45,6 +47,7 @@ const FIELD_EXPLANATIONS: Record<string, string> = {
 
 export default function ProfilePage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [code, setCode] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [inputs, setInputs] = useState<Partial<PersonalizedInputs>>({
@@ -132,6 +135,24 @@ export default function ProfilePage() {
       if (answers && code) {
         const recommendation = generateRecommendation(answers, fullInputs);
         saveRecommendation(recommendation);
+
+        // Persist to Supabase if logged in
+        if (user) {
+          const quizSessionId = getQuizSessionId();
+          if (quizSessionId) {
+            savePersonalizedInputsToDb(user.id, quizSessionId, fullInputs).catch(() => {});
+            saveRecommendationToDb(
+              user.id,
+              quizSessionId,
+              code,
+              recommendation.allocation,
+              recommendation.illustrativeHoldings,
+              recommendation.phasingGuidance,
+              recommendation.rationale,
+              recommendation.narrativeDepth
+            ).catch(() => {});
+          }
+        }
         router.push("/recommendation");
       }
     }
